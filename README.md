@@ -180,7 +180,7 @@ $dsh = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\ds
 | 字段 | 值 | 作用 |
 | :--- | :--- | :--- |
 | `engines.node` | `>=24` | 对齐 DSH 自带运行时（Node 24.21.0） |
-| `engines.dsh` | `>=0.2.1-rc.5 <0.3.0-0` | **DSH 版本门禁**：声明了它，宿主就只按它判定，忽略 `@deepseek-ai/dsh*` 的 peer 区间 |
+| `engines.dsh` | `>=0.2.1-rc.5 <0.4.0-0` | **DSH 版本门禁**：声明了它，宿主就只按它判定，忽略 `@deepseek-ai/dsh*` 的 peer 区间 |
 | `dsh.manifestVersion` | `1` | 插件清单格式标识（前瞻声明，当前宿主不强制） |
 
 为什么必须写 `engines.dsh`：旧写法只声明 `@deepseek-ai/cordis` / `schemastery` 的 peer 区间，
@@ -195,7 +195,31 @@ $dsh = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\ds
 > `evaluatePluginCompatibility()` 判定本插件）、`npm run test:contract`（读**宿主随包分发的
 > 槽位目录**，逐个核对插件注册的槽位还在不在、形状变没变）。
 
-**已验证的宿主版本**：DSH **0.2.2-rc.3**（当前）、**0.2.2-rc.2**、**0.2.2-rc.1** 与 **0.2.1-rc.5**。
+**已验证的宿主版本**：DSH **0.3.0-rc.1**（当前）、**0.2.2-rc.5**、**0.2.2-rc.3**、
+**0.2.2-rc.2**、**0.2.2-rc.1** 与 **0.2.1-rc.5**。
+
+宿主 0.2.2-rc.5 → **0.3.0-rc.1** 跨了一个大版本线。随包的升级索引共六节需要逐节核对
+（`v0.2.2-rc.5`、`v0.2.3-alpha.1` 至 `-alpha.4`、`v0.3.0-alpha.1`），其中**没有一项
+要求改本插件的代码** —— 运行期代码与补丁零改动，只有 `engines.dsh` 的上限从
+`<0.3.0-0` 放宽到 `<0.4.0-0`：
+
+| 升级指南条目 | 与本插件的关系 |
+| :--- | :--- |
+| v0.2.3-alpha.2 · 客户端运行在 React 19 上 | **不涉及**：客户端只从共享模块表 `require("react")`，用的全是 `createElement` / hooks / `useRef(null)`，没有已移除 API，也没有自带 React 副本；浏览器侧模块表提供的就是 React 19 |
+| v0.2.3-alpha.2 · ui-slots / ui-primitives / ui-dockkit 改为动态插件包 | **不涉及**：不 import 这三个包，只通过 `inject: ["slots"]` 用宿主服务；浏览器侧包根 require 仍与 `/client` 等价 |
+| v0.2.3-alpha.2 · list slot 新增 `[data-slot-item]` 行根 | **不涉及**：只注册设置页那两个槽位，CSS 选择器都在自己的 `.dsp-*` 类名内，没有跨 slot 出口的直接子元素选择器 |
+| v0.2.3-alpha.2 · `useTheme` / 响应式标准 props | **不涉及**：没有注入私有主题源，也不手工构造完整 Slot props，主题走宿主 CSS 变量 + 本地兜底 |
+| v0.2.3-alpha.2 · bundle 插件行加载自己的包 | **不涉及**：本插件插入的行就是自己的包名，没有在 `dependencies` 里声明同名 DSH 包去替换内置行 |
+| v0.2.3-alpha.1 · Node 24.22.3 / 26.13.1 | 宿主的运行时最低要求；插件 `engines.node: >=24` 不变 |
+| v0.3.0-alpha.1 · 移除 client-ui-rewind | **不涉及**：不注册 rewind、不调用 `ctx.rewind` |
+
+宿主 0.2.2-rc.3 → **0.2.2-rc.5** 的差异来自两份随包升级指南，**没有一项触及本插件** ——
+插件运行期代码、清单、补丁在这一版里一行没改：
+
+| 宿主版本 | 升级指南改了什么 | 与本插件的关系 |
+| :--- | :--- | :--- |
+| rc.3 → rc.4 | DeepSeek 流式内容拒答的错误码 `MALFORMED_RESPONSE` → `CONTENT_REFUSED` | **不涉及**：本插件不对 LLM 错误终止块或 `turn/end` 错误分类 |
+| rc.4 → rc.5 | 基础组合不再固定 `web.searchProvider`，DeepSeek 模型会话的网页搜索默认走 Messages 搜索（新事件 `web/deepseek-search-llm-request`）；设置页新增「自动选择」 | **不涉及**：本插件不设置、不读取搜索提供方；无 `/api/deepseek-chat-import/*` 以外的路由交集，本插件路由前缀是 `/service-portal/api` |
 
 宿主 0.2.2-rc.2 → **0.2.2-rc.3** 的差异只有下表三行，**没有一项触及本插件** ——
 插件运行期代码、清单、补丁在这一版里一行没改：
@@ -237,13 +261,13 @@ $dsh = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\ds
 
 本插件依赖的接口逐项复核，全部未变：
 
-| 插件用到的 | rc.5 之后的现状（0.2.2-rc.3 实测） |
+| 插件用到的 | 0.3.0 之后的现状（0.3.0-rc.1 实测） |
 | :--- | :--- |
 | `settings.section` / `settings.section.icon` 槽位 | 仍是 `list` / `root` / `id` 必填；图标的 id 必须等于页面的 id（1.1.0 起用它们） |
 | `webServer.register({kind:'prefix', path, handler})` | 未变（`/service-portal/api/status` 实测 200，`running: true`） |
 | `Config`（schemastery `z.object` + `volatile()`） | 未变；宿主随包分发的 schemastery 3.19.0 / cordis 4.1.0 在插件区间内 |
 | `dsh.client` 清单字段（`platform: web` + `exports["./client"]`） | 未变 |
-| `engines.dsh` 版本门禁 | 未变（`>=0.2.1-rc.5 <0.3.0-0` 判 0.2.2-rc.3 相容，profile 级兼容检查亦无告警） |
+| `engines.dsh` 版本门禁 | 已放宽：`>=0.2.1-rc.5 <0.4.0-0` 同时判 0.2.2-rc.5 与 0.3.0-rc.1 相容（profile 级兼容检查无告警） |
 | 主题令牌（`button-primary-fill`、`label-primary-foreground` 等） | 未变：插件用到的 32 个 `--dsw-*` 令牌全部仍在宿主主题产物里（插件侧本来每条都带兜底） |
 
 宿主 rc.4 的那组改动值得单独记一笔，因为它是一种**新的失败形态**：
@@ -256,7 +280,7 @@ ACP 运行线把 **stdout 留给 JSON-RPC 协议**，任何 `console.log` 都会
 # 一条命令跑完四个套件（161/161，0 skip）。它会自动定位宿主；找不到时返回 2（跳过）。
 npm run test:host
 
-# 等价的手工写法（0.2.2-rc.3 实测 24/24 通过）：
+# 等价的手工写法（0.3.0-rc.1 实测 24/24 通过）：
 # 注意：宿主装在 app.asar 里，普通 node 读不到 —— 用宿主自带的 Electron 当 node 用。
 APP="/Applications/DeepSeek Harness.app/Contents/Resources"
 DSH_APP_BOOT="$APP/app.asar/dsh/node_modules/@deepseek-ai/dsh-app-boot" \

@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.1.4 (2026-12-13)
+
+**跟随宿主升级：DSH 0.2.2-rc.5 → 0.3.0-rc.1。插件运行期代码、补丁零改动；
+只有 `engines.dsh` 的上限从 `<0.3.0-0` 放宽到 `<0.4.0-0`，外加兼容性文档。**
+
+宿主跨到 0.3.0 的发布候选线。从 0.2.2-rc.5 到 0.3.0-rc.1 要逐节读随包的升级索引
+（`v0.2.2-rc.5` / `v0.2.3-alpha.1` / `-alpha.2` / `-alpha.3` / `-alpha.4` /
+`v0.3.0-alpha.1`）。其中与 Web 插件作者相关的只有下面几条，逐条核对后
+**没有一项需要处理**：
+
+| 升级指南条目 | 与本插件的关系 |
+| :--- | :--- |
+| v0.2.3-alpha.2 · Client 插件运行在 React 19 上 | 不涉及改动：客户端只从共享模块表 `require("react")`，用的全是 `createElement` / hooks / `useRef(null)`，没有 `ReactDOM.render`、`findDOMNode`、字符串 ref、`defaultProps` 等已移除 API，也没有自带 React 副本 |
+| v0.2.3-alpha.2 · ui-slots / ui-primitives / ui-dockkit 改为动态插件包 | 不涉及：本插件不 import 这三个包，只通过 `inject: ["slots"]` 用宿主服务；浏览器侧包根 require 仍与 `/client` 等价 |
+| v0.2.3-alpha.2 · list slot 新增行根 `[data-slot-item]` | 不涉及：只注册 `settings.section` / `settings.section.icon`，CSS 选择器都作用在自己的 `.dsp-*` 类名内，没有跨 slot 出口的直接子元素选择器 |
+| v0.2.3-alpha.2 · `useTheme` / 响应式标准 props | 不涉及：没有注入私有主题源，也不手工构造 Slot props（注册时 `inject: () => ({})` 只补自己的空 props），主题走宿主 CSS 变量 + 本地兜底 |
+| v0.2.3-alpha.2 · bundle 插件行加载自己的包 | 不涉及：本插件插入的行就是它自己的包名，没有在 `dependencies` 里声明同名 DSH 包去替换内置行 |
+| v0.2.3-alpha.1 · Node 24.22.3 / 26.13.1 | 宿主运行时要求；插件自身 `engines.node: >=24` 不变，代码未用新版本专有 API |
+| v0.3.0-alpha.1 · 移除 client-ui-rewind | 不涉及：插件不注册 rewind、不调用 `ctx.rewind` |
+
+实测（0.3.0-rc.1，`npm run test:host`）：161 项中 158 项直接通过，剩下 3 项全是同一原因 ——
+`engines.dsh` 的上限把 rc.1 挡在门外。放宽后 **161/161，0 skip**。
+宿主契约那几项（设置页两个槽位仍是 `list` / `root` / `id`、图标 id 必须等于页面 id、
+`webServer.register` 仍接受 `kind: prefix`、Config 仍能投影、cordis / schemastery 仍在区间内）
+在改门禁**之前**就已经全绿 —— 宿主这一大版没有动到本插件依赖的任何接口。
+
+上一版（rc.3 → rc.5）的文档更新随本次一并发出：
+
+**文档更新：跟随宿主升级到 DSH 0.2.2-rc.5。插件运行期代码、清单、补丁、版本号均未改动。**
+
+宿主从 0.2.2-rc.3 升到 **0.2.2-rc.5**。随包的两份升级指南均不涉及本插件：
+
+| 宿主版本 | 升级指南改了什么 | 与本插件的关系 |
+| :--- | :--- | :--- |
+| rc.3 → rc.4 | DeepSeek 流式内容拒答错误码 `MALFORMED_RESPONSE` → `CONTENT_REFUSED` | 不涉及：本插件不对 LLM 错误终止块或 `turn/end` 错误分类 |
+| rc.4 → rc.5 | 基础组合不再固定 `web.searchProvider`，DeepSeek 模型会话的网页搜索默认改走 Messages 搜索；设置页新增「自动选择」 | 不涉及：本插件不设置、不读取搜索提供方 |
+
+复核结果（0.2.2-rc.5 实测）：
+
+- `npm run test:host`：**161/161，0 跳过**，含版本门禁 4/4（`engines.dsh: >=0.2.1-rc.5 <0.3.0-0` 判定 rc.5 相容）。
+- 手工两套件（`manifest` + `host-contract`）：**24/24 通过**。
+- 宿主依赖 cordis 4.1.0 / schemastery 3.19.0 取值未变；`settings.section` 槽位、webServer 前缀路由、Config schema、主题令牌逐项复核无变化。
+
+该版本当时仅更新了 `README.md` / `README.en.md` 的「已验证的宿主版本」与变更对照表，
+版本号留到本次（1.1.4）随 0.3.0-rc.1 适配一并升。
+
 ## 1.1.3 (2026-11-14)
 
 **跟随宿主升级：DSH 0.2.2-rc.2 → 0.2.2-rc.3。插件运行期代码、清单、补丁零改动；
