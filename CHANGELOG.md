@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.1.5 (2026-12-27)
+
+**跟随宿主升级：DSH 0.3.0-rc.1 → 0.4.0-rc.1。插件运行期代码、补丁零改动；
+只有 `engines.dsh` 的上限从 `<0.4.0-0` 放宽到 `<0.5.0-0`，外加兼容性文档。**
+
+宿主升到 0.4.0 的发布候选线。从 0.3.0-rc.1 到 0.4.0-rc.1 要逐节读随包的升级索引
+（`v0.3.0-rc.1` / `-rc.2` / `-rc.3` / `-rc.4` / `v0.4.0-alpha.1` / `-alpha.2` /
+`-alpha.3`；0.4.0-rc.1 本身没有新增指南目录）。其中与插件作者相关的条目逐条核对后
+**没有一项需要处理**：
+
+| 升级指南条目 | 与本插件的关系 |
+| :--- | :--- |
+| v0.3.0-rc.1 · CUA 改为内置插件设置 | 不涉及：插件不使用 `ui-cua`，也不在依赖里声明 CUA 组合包 |
+| v0.3.0-rc.2 · Chat / 会话 / 子代理 / 模型目录；v0.3.0-rc.3 · 执行主机、会话历史、workflow/Ralph 移除；v0.3.0-rc.4 · Agent 工厂、Compaction、凭据条目、工具注册表、子代理结果 | 不涉及：插件不 import 这些包，不监听 `agent/*` 事件、不注册会话侧槽位、不写 preset 或工具行；`credentials` 条目由宿主 profile 提供，本插件不是凭据存储 |
+| v0.4.0-alpha.1 · `workspace` 环境与 `workspaceId`、`auxiliary-model`、`agentCarrier`、Forge 子服务、pi-ai 模型目录、`newFilePreview` | 不涉及：未使用工作区、辅助模型、agent 事件分发、forge 或 pi-ai；不注册文档预览 |
+| v0.4.0-alpha.1 · Cordis 关联服务键名改用 `:`、监听器选项改为对象 | 不涉及：插件只注入普通服务名 `webServer` / `slots`（不用关联键名）；未调用 `ctx.on()` / `ctx.once()`，清理走 apply 返回的 disposer 与 `process.once` |
+| v0.4.0-alpha.2 · `std:timer`、Workspace Files 坐标、`session/searchStream`、`sessionSearch`、`team` 默认值、`agentLoop.create` | 不涉及：定时用的是 JS `setTimeout` / `setInterval`，`inject` 里没有 `timer`；不调用 session/workspace/team 的 RPC 或 `ctx.agentLoop` |
+| v0.4.0-alpha.2 · 对话正文内容宽度变量不再继承 | 不涉及：设置页样式只用自己的 `.dsp-*` 与 `--dsp-*`（兜底到 `--dsw-*` 主题令牌），没有使用 `--dsh-chat-content-width` / `--dsh-composer-card-max-width` |
+| v0.4.0-alpha.2 · 自定义 Web 组合需先装载 `client-commands` / `input-trigger` | 不涉及：本插件不是组合包，不声明自定义 Web 组合；宿主标准 Web 组合已包含这两行 |
+| v0.4.0-alpha.3 · LLM map 条目声明改到 `@deepseek-ai/dsh-llm/types` | 不涉及：不接触 LLM 消息来源或 LLM 映射表 |
+
+实测（0.4.0-rc.1，`npm run test:host`）：161 项中 158 项直接通过，剩下 3 项全是同一原因 ——
+`engines.dsh` 的上限把 rc.1 挡在门外。宿主 `list_bundles` 也报 `incompatible-version`
+（`engines.dsh: ">=0.2.1-rc.5 <0.4.0-0"`），运行中的 `/service-portal/api/status` 因此 404。
+放宽后 **161/161，0 skip**。槽位目录、图标 id、locale 词典、cordis 4.3.0 / schemastery 3.21.0
+依赖区间这几项契约检验在改门禁**之前**就已经全绿；`@deepseek-ai/dsh-host-webserver` 0.4.0-rc.1
+的 README 仍声明 `register(route)` 接受 `exact` / `prefix` 路由 —— 宿主这一版没有动到
+本插件依赖的任何接口。
+
 ## 1.1.4 (2026-12-13)
 
 **跟随宿主升级：DSH 0.2.2-rc.5 → 0.3.0-rc.1。插件运行期代码、补丁零改动；

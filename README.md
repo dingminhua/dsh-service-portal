@@ -180,7 +180,7 @@ $dsh = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\ds
 | 字段 | 值 | 作用 |
 | :--- | :--- | :--- |
 | `engines.node` | `>=24` | 对齐 DSH 自带运行时（Node 24.21.0） |
-| `engines.dsh` | `>=0.2.1-rc.5 <0.4.0-0` | **DSH 版本门禁**：声明了它，宿主就只按它判定，忽略 `@deepseek-ai/dsh*` 的 peer 区间 |
+| `engines.dsh` | `>=0.2.1-rc.5 <0.5.0-0` | **DSH 版本门禁**：声明了它，宿主就只按它判定，忽略 `@deepseek-ai/dsh*` 的 peer 区间 |
 | `dsh.manifestVersion` | `1` | 插件清单格式标识（前瞻声明，当前宿主不强制） |
 
 为什么必须写 `engines.dsh`：旧写法只声明 `@deepseek-ai/cordis` / `schemastery` 的 peer 区间，
@@ -195,8 +195,23 @@ $dsh = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\ds
 > `evaluatePluginCompatibility()` 判定本插件）、`npm run test:contract`（读**宿主随包分发的
 > 槽位目录**，逐个核对插件注册的槽位还在不在、形状变没变）。
 
-**已验证的宿主版本**：DSH **0.3.0-rc.1**（当前）、**0.2.2-rc.5**、**0.2.2-rc.3**、
+**已验证的宿主版本**：DSH **0.4.0-rc.1**（当前）、**0.3.0-rc.1**、**0.2.2-rc.5**、**0.2.2-rc.3**、
 **0.2.2-rc.2**、**0.2.2-rc.1** 与 **0.2.1-rc.5**。
+
+宿主 0.3.0-rc.1 → **0.4.0-rc.1** 的升级索引（`v0.3.0-rc.1` 至 `v0.4.0-alpha.3`，共七节）
+逐项核对后**没有一项要求改本插件的代码** —— 运行期代码与补丁零改动，只有 `engines.dsh` 的
+上限从 `<0.4.0-0` 放宽到 `<0.5.0-0`（否则 0.4.0-rc.1 会被门禁挡下、插件被静默跳过）：
+
+| 升级指南条目 | 与本插件的关系 |
+| :--- | :--- |
+| v0.3.0-rc.1 · CUA 改为内置插件设置 | **不涉及**：插件不使用 `ui-cua`，也不在依赖里声明 CUA 组合包 |
+| v0.3.0-rc.2 · Chat / 会话 / 子代理 / 模型目录；v0.3.0-rc.3 · 执行主机、会话历史、workflow/Ralph 移除；v0.3.0-rc.4 · Agent 工厂、Compaction、凭据条目、工具注册表、子代理结果 | **不涉及**：插件不 import 这些包，不监听 `agent/*` 事件、不注册会话侧槽位、不写 preset 或工具行；`credentials` 条目由宿主 profile 提供，本插件不是凭据存储 |
+| v0.4.0-alpha.1 · `workspace` 环境与 `workspaceId`、`auxiliary-model`、`agentCarrier`、Forge 子服务、pi-ai 模型目录、`newFilePreview` | **不涉及**：未使用工作区、辅助模型、agent 事件分发、forge 或 pi-ai；不注册文档预览 |
+| v0.4.0-alpha.1 · Cordis 关联服务键名改用 `:`、监听器选项改为对象 | **不涉及**：插件只注入普通服务名 `webServer` / `slots`（不用关联键名）；未调用 `ctx.on()` / `ctx.once()`，清理走 apply 返回的 disposer 与 `process.once` |
+| v0.4.0-alpha.2 · `std:timer`、Workspace Files 坐标、`session/searchStream`、`sessionSearch`、`team` 默认值、`agentLoop.create` | **不涉及**：定时用的是 JS `setTimeout` / `setInterval`，`inject` 里没有 `timer`；不调用 session/workspace/team 的 RPC 或 `ctx.agentLoop` |
+| v0.4.0-alpha.2 · 对话正文内容宽度变量不再继承 | **不涉及**：设置页样式只用自己的 `.dsp-*` 与 `--dsp-*`（兜底到 `--dsw-*` 主题令牌），没有使用 `--dsh-chat-content-width` / `--dsh-composer-card-max-width` |
+| v0.4.0-alpha.2 · 自定义 Web 组合需先装载 `client-commands` / `input-trigger` | **不涉及**：本插件不是组合包，不声明自定义 Web 组合；宿主标准 Web 组合已包含这两行 |
+| v0.4.0-alpha.3 · LLM map 条目声明改到 `@deepseek-ai/dsh-llm/types` | **不涉及**：不接触 LLM 消息来源或 LLM 映射表 |
 
 宿主 0.2.2-rc.5 → **0.3.0-rc.1** 跨了一个大版本线。随包的升级索引共六节需要逐节核对
 （`v0.2.2-rc.5`、`v0.2.3-alpha.1` 至 `-alpha.4`、`v0.3.0-alpha.1`），其中**没有一项
@@ -261,14 +276,14 @@ $dsh = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\ds
 
 本插件依赖的接口逐项复核，全部未变：
 
-| 插件用到的 | 0.3.0 之后的现状（0.3.0-rc.1 实测） |
+| 插件用到的 | 0.4.0 之后的现状（0.4.0-rc.1 实测） |
 | :--- | :--- |
 | `settings.section` / `settings.section.icon` 槽位 | 仍是 `list` / `root` / `id` 必填；图标的 id 必须等于页面的 id（1.1.0 起用它们） |
-| `webServer.register({kind:'prefix', path, handler})` | 未变（`/service-portal/api/status` 实测 200，`running: true`） |
-| `Config`（schemastery `z.object` + `volatile()`） | 未变；宿主随包分发的 schemastery 3.19.0 / cordis 4.1.0 在插件区间内 |
+| `webServer.register({kind:'prefix', path, handler})` | 未变：0.4.0-rc.1 的 `@deepseek-ai/dsh-host-webserver` 源码仍接受 `exact` / `prefix` 路由并返回 disposer；实时 `/service-portal/api/status` 需重启宿主加载放宽门禁后的插件再复核（放宽前被 `incompatible-version` 跳过，返回 404） |
+| `Config`（schemastery `z.object` + `volatile()`） | 未变；宿主随包分发的 schemastery 3.21.0 / cordis 4.3.0 在插件区间内 |
 | `dsh.client` 清单字段（`platform: web` + `exports["./client"]`） | 未变 |
-| `engines.dsh` 版本门禁 | 已放宽：`>=0.2.1-rc.5 <0.4.0-0` 同时判 0.2.2-rc.5 与 0.3.0-rc.1 相容（profile 级兼容检查无告警） |
-| 主题令牌（`button-primary-fill`、`label-primary-foreground` 等） | 未变：插件用到的 32 个 `--dsw-*` 令牌全部仍在宿主主题产物里（插件侧本来每条都带兜底） |
+| `engines.dsh` 版本门禁 | 已放宽：`>=0.2.1-rc.5 <0.5.0-0` 判 0.4.0-rc.1 相容（放宽前 0.4.0-rc.1 被 `incompatible-version` 挡下、插件被跳过） |
+| 主题令牌（`button-primary-fill`、`label-primary-foreground` 等） | 未变：插件用到的 33 个 `--dsw-*` 令牌全部仍在宿主主题产物里（插件侧本来每条都带兜底） |
 
 宿主 rc.4 的那组改动值得单独记一笔，因为它是一种**新的失败形态**：
 ACP 运行线把 **stdout 留给 JSON-RPC 协议**，任何 `console.log` 都会插进协议流，
@@ -280,7 +295,7 @@ ACP 运行线把 **stdout 留给 JSON-RPC 协议**，任何 `console.log` 都会
 # 一条命令跑完四个套件（161/161，0 skip）。它会自动定位宿主；找不到时返回 2（跳过）。
 npm run test:host
 
-# 等价的手工写法（0.3.0-rc.1 实测 24/24 通过）：
+# 等价的手工写法（0.4.0-rc.1 实测 24/24 通过）：
 # 注意：宿主装在 app.asar 里，普通 node 读不到 —— 用宿主自带的 Electron 当 node 用。
 APP="/Applications/DeepSeek Harness.app/Contents/Resources"
 DSH_APP_BOOT="$APP/app.asar/dsh/node_modules/@deepseek-ai/dsh-app-boot" \
